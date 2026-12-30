@@ -1,0 +1,48 @@
+name: render
+on: workflow_dispatch
+jobs:
+  chunk:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - {from: 0, to: 74}
+          - {from: 74, to: 148}
+          - {from: 148, to: 222}
+          - {from: 222, to: 296}
+          - {from: 296, to: 370}
+          - {from: 370, to: 444}
+          - {from: 444, to: 518}
+          - {from: 518, to: 592}
+          - {from: 592, to: 666}
+          - {from: 666, to: 740}
+          - {from: 740, to: 814}
+          - {from: 814, to: 888}
+          - {from: 888, to: 962}
+          - {from: 962, to: 1036}
+          - {from: 1036, to: 1110}
+          - {from: 1110, to: 1184}
+          - {from: 1184, to: 1258}
+          - {from: 1258, to: 1332}
+          - {from: 1332, to: 1406}
+          - {from: 1406, to: 1476}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - name: decrypt payload
+        env: {RENDER_KEY: "${{ secrets.RENDER_KEY }}"}
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -in payload.enc -out payload.tar.gz -pass env:RENDER_KEY
+          tar xzf payload.tar.gz
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm install --no-audit --no-fund
+      - name: render window half-open
+        run: node render/render.mjs ${{ matrix.from }} ${{ matrix.to }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.from }}-${{ matrix.to }}
+          path: chunk-${{ matrix.from }}-${{ matrix.to }}.mp4
+          retention-days: 3
